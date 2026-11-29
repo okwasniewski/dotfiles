@@ -1,7 +1,12 @@
 # A box that runs unattended and is reached over SSH or Screen Sharing.
-{ ... }:
+{ inputs, pkgs, ... }:
 
 {
+  # Rex on the laptop reaches these boxes over SSH and needs `rex` on the remote PATH.
+  environment.systemPackages = [
+    inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+
   power.sleep.computer = "never";
   power.sleep.display = 10;
   power.sleep.harddisk = "never";
