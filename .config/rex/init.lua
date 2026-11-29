@@ -32,94 +32,53 @@ rex.bind("ctrl+s>x", "pane.close")
 -- Dev boxes on the tailnet, reached over SSH (MagicDNS names). The same
 -- user@host opens a box's project in Zed.
 local dev_boxes = {
-  { label = "bigmac", ssh = "bigmac@bigmac" },
-  { label = "devmac", ssh = "okwasniewski@devmac" },
+  { label = "bigmac", user = "bigmac", host = "bigmac" },
+  { label = "devmac", user = "okwasniewski", host = "devmac" },
 }
 for _, box in ipairs(dev_boxes) do
-  rex.host({ label = box.label, endpoint = "ssh://" .. box.ssh })
+  rex.host({ label = box.label, endpoint = "ssh://" .. box.user .. "@" .. box.host })
 end
 
-local TERMINAL = "com.superlogical.terminal"
-
--- The foreground process's directory, because the terminal's own pwd is only
--- known when the shell reports it.
-local function block_cwd(api, target)
-  local p, err = api.block.call(TERMINAL, "process", target)
-  if p == nil then error(err, 0) end
-  local cwd = (p.foreground and p.foreground.cwd) or (p.child and p.child.cwd)
-  if cwd == nil then error("the terminal's working directory is unknown", 0) end
-  return cwd
+local function must(result, err)
+  if result == nil then error(err, 0) end
+  return result
 end
 
-local function zed(target)
-  local r, err = rex.exec({ "zed", target }, { timeout = 10 })
-  if r == nil then error(err, 0) end
-  if not r.ok then error(r.stderr, 0) end
-  return { opened = target }
+-- When the app runs an action for a session on another server, rex.call and
+-- rex.block.call reach that server, and it is one of rex.servers(). Rex does not
+-- say which box that is, so it is found by the account its server runs as:
+-- every dev box needs its own user.
+local function session_box()
+  local host_id = must(rex.call("server.status")).host_id
+  for _, name in ipairs(rex.servers()) do
+    local status = rex.server(name).call("server.status")
+    if status ~= nil and status.host_id == host_id then
+      local account = must(rex.call("server.whoami")).account
+      for _, box in ipairs(dev_boxes) do
+        if box.user == account then return box end
+      end
+      error("no dev box in init.lua runs as " .. account .. " (server " .. name .. ")", 0)
+    end
+  end
+  return nil
 end
 
 rex.action({
   name = "open_in_zed",
   title = "Open in Zed",
-  description = "Open the focused terminal's directory in Zed.",
+  description = "Open the focused terminal's directory in Zed, over SSH for a session on a dev box.",
   run = function(ctx)
-    return zed(block_cwd(rex, { block_id = ctx.block_id }))
+    -- The foreground process's directory, because the terminal's own pwd is
+    -- only known when the shell reports it.
+    local p = must(rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id }))
+    local target = (p.foreground and p.foreground.cwd) or (p.child and p.child.cwd)
+    if target == nil then error("the terminal's working directory is unknown", 0) end
+
+    local box = session_box()
+    if box ~= nil then target = "ssh://" .. box.user .. "@" .. box.host .. target end
+
+    local r = must(rex.exec({ "zed", target }, { timeout = 10 }))
+    if not r.ok then error(r.stderr, 0) end
+    return { opened = target }
   end,
 })
-
--- A key pressed in a dev box's session runs on that box, so its projects are
--- opened from here: pick one of its sessions and Zed connects over SSH.
-rex.action({
-  name = "open_remote_in_zed",
-  title = "Open Dev Box Session in Zed",
-  description = "Open the directory of a session on bigmac or devmac in Zed over SSH.",
-  args = { host = "string?", session = "string?" },
-  run = function(ctx, args)
-    local found, items, problems = {}, {}, {}
-    for _, box in ipairs(dev_boxes) do
-      if args.host == nil or args.host == box.label then
-        local ok, server = pcall(rex.server, box.label)
-        local list, err
-        if ok then list, err = server.call("session.list") else err = server end
-        if list == nil then problems[#problems + 1] = box.label .. ": " .. tostring(err) end
-        for _, s in ipairs(list and list.sessions or {}) do
-          if args.session == nil or args.session == s.label then
-            found[#found + 1] = { box = box, server = server, session = s }
-            items[#items + 1] = {
-              id = tostring(#found),
-              title = s.label,
-              subtitle = box.label,
-              icon = "server",
-            }
-          end
-        end
-      end
-    end
-    if #found == 0 then
-      error("no matching session on a dev box. " .. table.concat(problems, "; "), 0)
-    end
-
-    local choice = "1"
-    if #found > 1 then
-      choice = rex.ui.pick({ title = "Open in Zed", placeholder = "Filter sessions", items = items })
-      if choice == nil then return end
-    end
-    local pick = found[tonumber(choice)]
-
-    local sid = pick.session.session_id
-    local attached, err = pick.server.session.attach({ session_id = sid })
-    if attached == nil then error(err, 0) end
-    local block_id
-    for _, w in ipairs(attached.view.windows) do
-      if w.window_id == attached.view.active_window_id then block_id = w.focused_block_id end
-    end
-    local ok, cwd = pcall(block_cwd, pick.server, { session_id = sid, block_id = block_id })
-    pick.server.session.detach({ session_id = sid })
-    if not ok then error(cwd, 0) end
-
-    return zed("ssh://" .. pick.box.ssh .. cwd)
-  end,
-})
-
-rex.bind("ctrl+s>e", "open_in_zed")
-rex.bind("ctrl+s>shift+e", "open_remote_in_zed")
