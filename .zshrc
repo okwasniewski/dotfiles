@@ -9,8 +9,8 @@ alias :q="exit"
 alias vim="nvim"
 alias oc="opencode"
 
-# Agents skip permission prompts (interactive shells only, scripts unaffected)
-alias claude="claude --dangerously-skip-permissions"
+# Codex skips permission prompts (interactive shells only, scripts unaffected).
+# Claude gets auto mode from permissions.defaultMode in .claude/settings.json.
 alias codex="codex --dangerously-bypass-approvals-and-sandbox"
 
 function y() {
