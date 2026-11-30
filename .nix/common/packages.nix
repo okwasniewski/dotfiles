@@ -24,7 +24,10 @@
     sesh
     starship
     stow
+    stylua
     tree
+    tree-sitter
+    typescript
     uv
     zoxide
     yazi
