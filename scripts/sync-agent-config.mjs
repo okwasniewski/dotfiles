@@ -15,7 +15,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const files = {
   ".config/opencode/opencode.json": (text) =>
-    json({ ...JSON.parse(text), mcp: each((s) => ({ type: "remote", url: s.url, enabled: true })) }),
+    json({ ...JSON.parse(text), mcp: { servers: each((s) => ({ type: "remote", url: s.url, disabled: false })) } }),
   ".config/mcp-config.json": () => json({ mcpServers: each((s) => ({ type: "http", url: s.url, tools: ["*"] })) }),
   ".config/zed/settings.json": (text) =>
     replaceObject(text, "context_servers", each((s) => ({ enabled: true, url: s.url }))),
