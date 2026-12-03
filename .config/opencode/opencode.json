@@ -1,16 +1,29 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "executor": {
-      "type": "remote",
-      "url": "https://executor.oskar.homes/mcp",
-      "enabled": true
+    "servers": {
+      "executor": {
+        "type": "remote",
+        "url": "https://executor.oskar.homes/mcp",
+        "disabled": false
+      }
     }
   },
-  "permission": {
-    "bash": {
-      "git push*": "ask"
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "allow"
     },
-    "doom_loop": "ask"
-  }
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "allow"
+    }
+  ]
 }
