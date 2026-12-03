@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Assembles /tmp/pr-walkthrough-<n>/review.html from body.html. Code and logs are
+// Assembles review.html from body.html in a workspace made by init.mjs. Code and logs are
 // pulled from the checkout and the logs directory, never typed by hand, so a
 // quoted line that does not exist fails the build. Usage: build.mjs <dir>
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const dir = resolve(process.argv[2] ?? '');
 if (!existsSync(join(dir, 'meta.json')) || !existsSync(join(dir, 'body.html'))) {
-  console.error('usage: build.mjs /tmp/pr-walkthrough-<n>   (needs meta.json and body.html)');
+  console.error('usage: build.mjs <dir printed by init.mjs>   (needs meta.json and body.html)');
   process.exit(2);
 }
 const skill = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets');

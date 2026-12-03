@@ -19,13 +19,19 @@ user asks.
 node ~/.agents/skills/pr-walkthrough/scripts/init.mjs <pr-url> [--clone <local clone of the repo>]
 ```
 
-Pass `--clone` when the repo is already on disk (look before cloning). The
-script creates `/tmp/pr-walkthrough-<n>/`:
+Run it from the worktree you are in. It creates the hidden
+`.pr-walkthrough/<repo>-<n>/` there, kept out of `git status` through
+`.git/info/exclude`, and prints its path as `dir`. Below, `<dir>` is that path
+and `<checkout>` the `checkout` line it prints.
+
+The code comes from, in order: this worktree when it is the PR's repo, already
+at the PR head and clean; a detached worktree in `/tmp` off this repo or off
+`--clone` (pass it when the repo is on disk somewhere else, look before
+cloning); a fresh clone in `/tmp`.
 
 | Path | What |
 | --- | --- |
-| `repo/` | checkout at the PR head (a detached worktree when `--clone` is given) |
-| `meta.json` | owner, repo, head sha, merge-base sha |
+| `meta.json` | owner, repo, head sha, merge-base sha, checkout path |
 | `pr.json` | title, body, commits, reviews, comments, checks, linked issues |
 | `review-comments.jsonl` | inline review threads |
 | `files.txt`, `full.diff` | diffstat and the full diff against the merge base |
@@ -59,7 +65,7 @@ skipping only when a step is impossible on this machine:
 Capture every run into `logs/`, never retype output:
 
 ```bash
-cd /tmp/pr-walkthrough-<n>/repo && <command> 2>&1 | tee ../logs/<name>.txt
+cd <checkout> && <command> 2>&1 | tee <dir>/logs/<name>.txt
 ```
 
 Each claim on the page gets one status. Be strict about which:
@@ -79,7 +85,7 @@ section in plain words.
 ## 4. Write the page
 
 Copy `~/.agents/skills/pr-walkthrough/assets/skeleton.html` to
-`/tmp/pr-walkthrough-<n>/body.html` and fill it in. Keep the section ids,
+`<dir>/body.html` and fill it in. Keep the section ids,
 `build.mjs` refuses a page without them.
 
 ### Fewest words
@@ -204,7 +210,7 @@ Do not add to it. In particular:
 ## 5. Build and show
 
 ```bash
-node ~/.agents/skills/pr-walkthrough/scripts/build.mjs /tmp/pr-walkthrough-<n>
+node ~/.agents/skills/pr-walkthrough/scripts/build.mjs <dir>
 ```
 
 Fix every error. It prints the word count and size, cut until both fit.
@@ -212,7 +218,7 @@ Fix every error. It prints the word count and size, cut until both fit.
 - T3 Code: `html_preview` then `html_render` with the file path. If the thread
   refuses a path, pass the contents of `review.html` inline instead, byte for
   byte: never retype or trim it by hand. No server.
-- Terminal: `open /tmp/pr-walkthrough-<n>/review.html`.
+- Terminal: `open <dir>/review.html`.
 
 Say nothing in chat that the page already says.
 
@@ -220,6 +226,4 @@ On a follow-up, edit `body.html` and rebuild the same file. When the PR gets new
 commits, rerun `init.mjs`, then rerun every `verified` claim before keeping its
 status.
 
-When the user is done, remove the worktree:
-`git -C <clone> worktree remove --force /tmp/pr-walkthrough-<n>/repo`, then
-delete `/tmp/pr-walkthrough-<n>`.
+When the user is done, run the `cleanup` line `init.mjs` printed.
