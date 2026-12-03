@@ -1,3 +1,7 @@
+# The following lines were added by Docker Desktop to add commands to your PATH.
+export PATH="$PATH:/Users/bigmac/.docker/bin"
+# End of Docker Desktop section.
+
 # Environment and PATH for every login shell, interactive or not.
 #
 # This must not live in .zshrc: `zsh -lc ...` is a login but non-interactive
@@ -12,6 +16,7 @@ export PATH="/opt/homebrew/opt/ruby@3.4/bin:$PATH"
 
 # Android
 export ANDROID_HOME="$HOME/Library/Android/sdk"
+export ANDROID_USER_HOME="$HOME/.android"
 export PATH="$PATH:$ANDROID_HOME/emulator"
 export PATH="$PATH:$ANDROID_HOME/platform-tools"
 export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"

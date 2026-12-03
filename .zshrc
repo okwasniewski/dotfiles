@@ -97,3 +97,5 @@ eval "$(starship init zsh)"
 [ -f "$HOME/.daytona.completion_script.zsh" ] && source "$HOME/.daytona.completion_script.zsh"
 
 [ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
+# Pi
+export PATH="/Users/bigmac/.pi/agent/bin:$PATH"
