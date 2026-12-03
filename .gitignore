@@ -42,3 +42,11 @@ node_modules/
 .agents/skills/aside-browser
 .agents/skills/yc
 .config/git/local
+
+# Claude Code runtime state (sessions, transcripts, credentials, plugin cache).
+# ~/.claude symlinks here, so only config is tracked.
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/commands
+!.claude/skills
