@@ -1,0 +1,101 @@
+<header>
+  <div data-pr></div>
+  <div data-split></div>
+  <p class="verdict"><strong>Merge. | Hold. | Change.</strong> One sentence.</p>
+  <ol>
+    <li>What the call hinges on, one line each, three at most.</li>
+  </ol>
+  <p>What you could not run, one line.</p>
+</header>
+
+<section id="api">
+  <h2>Public API</h2>
+  <p>How many changes, and what did not change that a reader would expect to. One line.</p>
+
+  <h3>What changed, as a claim</h3>
+  <div data-diff="path/types.ts:10-12"></div>
+  <p>Who it breaks or what it enables. One line, only if the diff does not say it.</p>
+
+  <h3>New usage</h3>
+  <pre data-lang="ts">the call or config a user can now write</pre>
+
+  <h3>Behavior changes</h3>
+  <table>
+    <thead><tr><th>Surface</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td><code>thing</code></td><td class="was">what it did</td><td>what it does now</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Versioning:</strong> does the bump match the change?</p>
+</section>
+
+<section id="why">
+  <h2>Why it is built this way</h2>
+  <p>The problem and the constraint, two sentences.</p>
+  <table>
+    <thead><tr><th>Need</th><th>Obvious way</th><th>What the PR does</th></tr></thead>
+    <tbody><tr><td></td><td class="was"></td><td></td></tr></tbody>
+  </table>
+  <h3>Choices I would question</h3>
+  <ul><li><strong>Choice.</strong> The alternative and why it might win.</li></ul>
+  <h3>Cost</h3>
+  <ul><li></li></ul>
+</section>
+
+<section id="flow">
+  <h2>How it flows</h2>
+  <p>The shape in one sentence. Dark nodes are new.</p>
+  <pre class="mermaid">flowchart LR
+  A["public entry"] --> B["existing layer"]
+  B --> C["untouched branch, unchanged"]
+  B --> D["new branch"]:::new
+  D --> E["new step: the API it uses"]:::new
+  D --> F["refused case: the error"]:::dead</pre>
+  <table>
+    <thead><tr><th>Step</th><th>What happens</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Step</td><td>one phrase</td><td><code class="ref">path/file.ts:10-20</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="crucial">
+  <h2>Code highlights</h2>
+  <article class="crucial">
+    <h3>What this spot does, in words a newcomer to the file would use</h3>
+    <p>What the code does and why it exists, two sentences, no jargon left unexplained.</p>
+    <div data-code="path/file.ts:10-24" data-mark="14"></div>
+    <p><strong>Decide:</strong> the question.</p>
+    <details>
+      <summary>What THE_HARD_CONCEPT is</summary>
+      <p>The background a smart reader from another field needs: what the API or mechanism is, why the code needs it, how it fails.</p>
+    </details>
+  </article>
+</section>
+
+<section id="proof">
+  <h2>What I ran</h2>
+  <p>Machine and head sha. What could not run here and why.</p>
+  <table>
+    <thead><tr><th>Status</th><th>Claim</th><th>How</th></tr></thead>
+    <tbody>
+      <tr data-status="verified"><td>Verified</td><td>claim</td><td>command, result</td></tr>
+      <tr data-status="ci"><td>CI only</td><td>claim</td><td>job, result</td></tr>
+      <tr data-status="claimed"><td>Author only</td><td>claim</td><td>why not reproduced</td></tr>
+      <tr data-status="unverified"><td>Nobody</td><td>claim</td><td></td></tr>
+      <tr data-status="failed"><td>Failed</td><td>claim</td><td>what happened</td></tr>
+    </tbody>
+  </table>
+  <div data-log="name.txt" data-cmd="the command" data-tail="4"></div>
+</section>
+
+<section id="findings">
+  <h2>Findings</h2>
+  <table>
+    <thead><tr><th>Severity</th><th>Finding</th><th>Reproduced</th></tr></thead>
+    <tbody>
+      <tr data-sev="high"><td>High</td><td>Input and state, then the wrong result. <code class="ref">path/file.ts:10</code></td><td>Yes | No, read | No, traced</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Ask the author:</strong> open questions, one line.</p>
+</section>

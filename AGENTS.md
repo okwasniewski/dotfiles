@@ -76,6 +76,6 @@ npm view <package-name> version
 ## Skills
 
 Before following a pstack skill (`how`, `why`, `recall`, `blast-radius`,
-`technical-writing`, `unslop`) or `pr-review-canvas` / `show-me`, read
+`technical-writing`, `unslop`) or `pr-walkthrough` / `show-me`, read
 `~/.agents/pstack-adapter.md`. For "help me understand this PR", use
-`pr-review-canvas`.
+`pr-walkthrough`.

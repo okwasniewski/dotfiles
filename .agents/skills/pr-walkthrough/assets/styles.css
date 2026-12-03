@@ -1,0 +1,109 @@
+/*
+ * Follows vercel.com/design.md: Geist, its type and 4px spacing scales,
+ * monochrome, hierarchy from type and distance instead of boxes. Colour marks
+ * state only and always sits beside a word. No page background, so the page
+ * takes the host's (T3 Code thread or browser default).
+ */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  color-scheme: light dark;
+  --fg: var(--foreground, light-dark(#171717, #ededed));
+  --bg: var(--background, light-dark(#ffffff, #000000));
+  --fg-2: var(--muted-foreground, light-dark(#4d4d4d, #a1a1a1));
+  --line: var(--border, light-dark(#eaeaea, #2e2e2e));
+  --fill: color-mix(in srgb, var(--fg) 5%, transparent);
+  --ok: light-dark(#107d32, #62c073);
+  --warn: light-dark(#a35200, #ff990a);
+  --bad: light-dark(#cb2a2f, #ff6166);
+  --sans: "Geist", var(--font-sans, system-ui, sans-serif);
+  --mono: "Geist Mono", var(--font-mono, ui-monospace, monospace);
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { color: var(--fg); font: 400 16px/24px var(--sans); -webkit-font-smoothing: antialiased; }
+main { max-width: 720px; margin: 0 auto; }
+
+/* One owner per gap: 8 inside a unit, 16 between blocks, 32 before a subsection, 64 between sections. */
+main > * + *, section > * + *, header > * + *, article > * + *, details > * + * { margin-top: 16px; }
+section { margin-top: 64px; }
+h1 { font: 600 24px/32px var(--sans); letter-spacing: -0.03em; text-wrap: balance; }
+h2 { font: 600 20px/28px var(--sans); letter-spacing: -0.03em; text-wrap: balance; }
+h3 { font: 600 16px/24px var(--sans); letter-spacing: -0.02em; }
+section > h3, article + article { margin-top: 32px; }
+h3 + * { margin-top: 8px; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 13px/20px var(--sans); color: var(--fg-2); margin-top: 8px; }
+.byline img { width: 18px; height: 18px; border-radius: 50%; }
+.byline i { font-style: normal; opacity: 0.6; }
+.verdict { font: 400 18px/28px var(--sans); margin-top: 32px; }
+
+p, li { text-wrap: pretty; }
+ul, ol { padding-left: 20px; }
+li + li { margin-top: 4px; }
+strong, b { font-weight: 600; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+code, a.ref { font: 400 0.875em var(--mono); }
+a.ref { color: var(--fg-2); white-space: nowrap; }
+
+/* State words. The word carries the meaning, the colour repeats it. */
+[data-status] > :first-child, [data-sev] > :first-child { font-weight: 500; white-space: nowrap; }
+[data-status="verified"] > :first-child { color: var(--ok); }
+[data-status="claimed"] > :first-child, [data-status="unverified"] > :first-child, [data-sev="medium"] > :first-child { color: var(--warn); }
+[data-status="failed"] > :first-child, [data-sev="high"] > :first-child { color: var(--bad); }
+
+/* Tables are the main evidence: full width, hairline rows, first baselines aligned. */
+table { width: 100%; border-collapse: collapse; font: 400 14px/20px var(--sans); }
+th { text-align: left; vertical-align: bottom; font-weight: 500; color: var(--fg-2); }
+th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+th:last-child, td:last-child { padding-right: 0; }
+td:first-child { font-weight: 500; }
+td.was { color: var(--fg-2); }
+td code { overflow-wrap: anywhere; }
+
+/* Code and command output */
+pre { font: 400 13px/20px var(--mono); background: var(--fill); border-radius: 6px; padding: 12px 16px; overflow-x: auto; tab-size: 2; }
+figcaption { font: 400 13px/18px var(--mono); color: var(--fg-2); margin-bottom: 8px; overflow-wrap: anywhere; }
+figcaption .cmd { display: block; color: var(--fg); }
+figcaption span + span::before, figcaption a + span::before, figcaption a + b::before { content: "  "; white-space: pre; }
+figcaption b { font-weight: 400; }
+/* Code is rendered by diffs.com (page.js). Until it loads the patch shows as text. */
+.diff { --diffs-font-family: var(--mono); --diffs-font-size: 13px; --diffs-line-height: 20px; --diffs-tab-size: 2; }
+.diff { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+
+/* Context for a term (hover or focus) and for a whole idea (fold). */
+.term { border-bottom: 1px dotted var(--fg-2); cursor: help; position: relative; }
+.term::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 4px); z-index: 2; width: max-content; max-width: 320px; padding: 8px 12px; border-radius: 6px; background: var(--fg); color: var(--bg, light-dark(#fff, #000)); font: 400 13px/18px var(--sans); white-space: normal; opacity: 0; visibility: hidden; transition: opacity 0.1s; }
+.term:hover::after, .term:focus::after { opacity: 1; visibility: visible; }
+details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 0; }
+details + details { border-top: 0; margin-top: 0; }
+details > summary { cursor: pointer; font: 500 14px/20px var(--sans); color: var(--fg-2); }
+details[open] > summary { color: var(--fg); }
+details > summary + * { margin-top: 8px; }
+details > * + * { margin-top: 8px; }
+details p, details li { font: 400 14px/20px var(--sans); }
+
+/* Line split under the title: a small ledger, sized to its content. */
+table.split { width: auto; margin-top: 24px; }
+table.split td { border: 0; padding: 2px 0 2px 24px; text-align: right; font-variant-numeric: tabular-nums; }
+table.split td:first-child { padding-left: 0; text-align: left; font-weight: 400; }
+table.split .add { color: var(--ok); }
+table.split .del { color: var(--bad); }
+table.split tfoot td { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 500; }
+table.split tbody tr:last-child td { padding-bottom: 6px; }
+
+/* Mermaid draws into the page, so it is shaped and coloured here: pills joined by hairlines. */
+pre.mermaid { background: none; padding: 0; overflow: visible; font: 500 13px/18px var(--sans); }
+pre.mermaid:not([data-processed]) { font: 400 13px/20px var(--mono); color: var(--fg-2); }
+pre.mermaid svg { display: block; max-width: 100%; height: auto; }
+pre.mermaid svg * { filter: none !important; }
+pre.mermaid .node rect { rx: 18px; ry: 18px; fill: var(--bg) !important; stroke: var(--line) !important; stroke-width: 1.5px !important; }
+pre.mermaid .nodeLabel { color: var(--fg-2) !important; }
+pre.mermaid .new rect { stroke: color-mix(in srgb, var(--fg) 45%, transparent) !important; }
+pre.mermaid .new .nodeLabel { color: var(--fg) !important; }
+pre.mermaid .dead .nodeLabel { color: var(--bad) !important; }
+pre.mermaid .flowchart-link { stroke: color-mix(in srgb, var(--fg) 22%, transparent) !important; stroke-width: 1.5px !important; marker-end: none !important; }
+pre.mermaid .edgeLabel, pre.mermaid .edgeLabel p, pre.mermaid .labelBkg { background: var(--bg) !important; color: var(--fg-2) !important; font-size: 12px; font-weight: 400; }
+
+figure.log pre { color: var(--fg-2); max-height: 320px; }
+

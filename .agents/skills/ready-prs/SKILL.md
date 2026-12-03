@@ -56,5 +56,5 @@ Show the script's output as is, then add at most three short notes:
 - Near-misses the user can unblock: `new commits after "<label>"` waits for the
   next first pass; merge conflicts on a team PR can be fixed directly.
 
-To read one PR, open its agent review link, or use `pr-review-canvas` for a
+To read one PR, open its agent review link, or use `pr-walkthrough` for a
 full walkthrough.
