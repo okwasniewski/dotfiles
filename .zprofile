@@ -34,6 +34,7 @@ esac
 
 export PATH="$HOME/.npm-global/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.pi/agent/bin:$PATH"
 export PATH="$HOME/.grok/bin:$PATH"
 export PATH="$PATH:$HOME/.docker/bin"
 export PATH="$PATH:$HOME/.maestro/bin"

@@ -81,7 +81,7 @@ step "Machine-local overrides"
 # Real directories make stow link their contents one by one. Without them stow links the
 # whole directory into the repo, and tool state (Claude sessions, tunnel credentials) lands
 # in a public checkout.
-mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.cloudflared"
+mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.cloudflared" "$HOME/.pi/agent"
 chmod 700 "$HOME/.ssh" "$HOME/.cloudflared"
 if [ "$HOST" != laptop ]; then
   # nix-rebuild reads the host from here. Rewritten, so a renamed host heals on the next run.

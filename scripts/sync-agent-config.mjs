@@ -2,13 +2,13 @@
 // Generates per-tool agent config from the shared sources in .agents/:
 // MCP servers from .agents/mcp.json, commands and skills as symlinks.
 // With --check, writes nothing and exits 1 on drift.
-import { lstatSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
-const read = (path) => readFileSync(join(root, path), "utf8");
+const read = (path) => (existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : null);
 const servers = JSON.parse(read(".agents/mcp.json"));
 const each = (toEntry) => Object.fromEntries(Object.entries(servers).map(([name, s]) => [name, toEntry(s)]));
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
@@ -19,6 +19,7 @@ const files = {
   ".config/mcp-config.json": () => json({ mcpServers: each((s) => ({ type: "http", url: s.url, tools: ["*"] })) }),
   ".config/zed/settings.json": (text) =>
     replaceObject(text, "context_servers", each((s) => ({ enabled: true, url: s.url }))),
+  ".pi/agent/mcp.json": () => json({ mcpServers: each((s) => ({ url: s.url })) }),
 };
 
 const links = {
@@ -26,6 +27,7 @@ const links = {
   ".claude/skills": "../.agents/skills",
   ".config/opencode/command": "../../.agents/commands",
   ".config/opencode/skills": "../../.agents/skills",
+  ".pi/agent/prompts": "../../.agents/commands",
 };
 
 const drift = [];

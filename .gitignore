@@ -50,3 +50,11 @@ node_modules/
 !.claude/hooks/
 !.claude/commands
 !.claude/skills
+
+# Pi runtime state (auth, sessions, installed releases, caches, logs).
+.pi/*
+!.pi/agent/
+.pi/agent/*
+!.pi/agent/settings.json
+!.pi/agent/mcp.json
+!.pi/agent/prompts
