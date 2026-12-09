@@ -81,7 +81,7 @@ step "Machine-local overrides"
 # Real directories make stow link their contents one by one. Without them stow links the
 # whole directory into the repo, and tool state (Claude sessions, tunnel credentials) lands
 # in a public checkout.
-mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.cloudflared" "$HOME/.pi/agent"
+mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.cloudflared" "$HOME/.pi/agent" "$HOME/.codex"
 chmod 700 "$HOME/.ssh" "$HOME/.cloudflared"
 if [ "$HOST" != laptop ]; then
   # nix-rebuild reads the host from here. Rewritten, so a renamed host heals on the next run.
@@ -130,6 +130,12 @@ for pkg in @openai/codex unbox-ai; do
 done
 mkdir -p "$HOME/.local/bin"
 command -v claude >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
+if command -v claude >/dev/null 2>&1 && [ -f "$DOTFILES/.agents/mcp.json" ]; then
+  while IFS=$'\t' read -r name url; do
+    claude mcp get "$name" >/dev/null 2>&1 ||
+      claude mcp add --scope user --transport http "$name" "$url"
+  done < <(node -e 'for (const [k, v] of Object.entries(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")))) console.log(`${k}\t${v.url}`);' "$DOTFILES/.agents/mcp.json")
+fi
 
 if [ "$HOST" != laptop ]; then
   step "FileVault off + auto-login (so the box survives reboots unattended)"
@@ -154,7 +160,6 @@ if [ "$HOST" = laptop ]; then
 - 1Password: sign in, enable Settings > Developer > SSH agent (git signing and ssh use it)
 - Secrets: recreate ~/dotfiles/.zsh_secrets from 1Password, then `exec zsh`
 - Apps without a cask: Attio, Circleback, Oneleet, Rex, ZenNotes, Astro
-- Claude Code MCP servers live in ~/.claude.json: re-add them with `claude mcp add --scope user`
 - CLIs with their own installers (they bring their skills): yc, aside, terminal-browser
 - Raycast: import the settings export from the old Mac
 - Launch Things, Craft and Fantastical once

@@ -58,3 +58,7 @@ node_modules/
 !.pi/agent/settings.json
 !.pi/agent/mcp.json
 !.pi/agent/prompts
+
+# Codex runtime state (auth, sessions, sqlite DBs, caches, packages).
+.codex/*
+!.codex/config.toml

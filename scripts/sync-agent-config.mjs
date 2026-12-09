@@ -20,6 +20,7 @@ const files = {
   ".config/zed/settings.json": (text) =>
     replaceObject(text, "context_servers", each((s) => ({ enabled: true, url: s.url }))),
   ".pi/agent/mcp.json": () => json({ mcpServers: each((s) => ({ url: s.url })) }),
+  ".codex/config.toml": (text) => replaceCodexMcp(text ?? "", servers),
 };
 
 const links = {
@@ -84,4 +85,28 @@ function replaceObject(text, key, value) {
   const inline = (o) => `{ ${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ")} }`;
   const body = Object.entries(value).map(([k, v]) => `    ${JSON.stringify(k)}: ${inline(v)}`);
   return `${text.slice(0, start)}{\n${body.join(",\n")}\n  }${text.slice(end + 1)}`;
+}
+
+/**
+ * Replaces [mcp_servers.*] tables in Codex config.toml while keeping all other
+ * top-level settings and tables intact.
+ */
+function replaceCodexMcp(text, servers) {
+  const kept = [];
+  let skipping = false;
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    if (/^\[mcp_servers\./.test(line)) {
+      skipping = true;
+      continue;
+    }
+    if (/^\[/.test(line)) skipping = false;
+    if (!skipping) kept.push(line);
+  }
+  while (kept.length > 0 && kept[kept.length - 1].trim() === "") kept.pop();
+  const key = (name) => (/^[A-Za-z0-9_-]+$/.test(name) ? name : JSON.stringify(name));
+  const blocks = Object.entries(servers).map(
+    ([name, s]) => `[mcp_servers.${key(name)}]\nurl = ${JSON.stringify(s.url)}`,
+  );
+  const head = kept.length > 0 ? `${kept.join("\n")}\n\n` : "";
+  return `${head}${blocks.join("\n\n")}\n`;
 }

@@ -1,0 +1,5 @@
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[mcp_servers.executor]
+url = "https://executor.oskar.homes/mcp"

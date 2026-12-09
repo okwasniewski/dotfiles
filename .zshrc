@@ -9,10 +9,6 @@ alias :q="exit"
 alias vim="nvim"
 alias oc="opencode"
 
-# Codex skips permission prompts (interactive shells only, scripts unaffected).
-# Claude gets auto mode from permissions.defaultMode in .claude/settings.json.
-alias codex="codex --dangerously-bypass-approvals-and-sandbox"
-
 function y() {
   local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
   yazi "$@" --cwd-file="$tmp"
