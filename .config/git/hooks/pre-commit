@@ -38,8 +38,10 @@ if [ "$in_progress" = false ]; then
 
     if [ "${#check_files[@]}" -gt 0 ]; then
       hits=$(git diff --cached -U0 --no-color --no-ext-diff -- "${check_files[@]}" |
-        grep -E '^(\+\+\+ b/|\+)' | grep -v '^+++ /dev/null' |
-        awk '/^\+\+\+ b\//{f=substr($0,7); next} /\xe2\x80[\x93\x94]/{print f ": " $0}' || true)
+        awk -v em=$'\xe2\x80\x94' -v en=$'\xe2\x80\x93' '
+          /^\+\+\+ b\// { f = substr($0, 7); next }
+          /^\+/ && !/^\+\+\+/ && (index($0, em) || index($0, en)) { print f ": " $0 }
+        ')
       if [ -n "$hits" ]; then
         printf 'pre-commit: em or en dash on added lines, use a hyphen or rewrite:\n%s\n' "$hits" >&2
         exit 1
