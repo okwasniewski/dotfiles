@@ -11,8 +11,6 @@
       show-recents = false;
       mru-spaces = false;
       autohide = true;
-      autohide-delay = 0.0;
-      autohide-time-modifier = 0.15;
     };
 
     finder = {
