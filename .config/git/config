@@ -25,8 +25,10 @@
   autoSetupRemote = true
 [core]
   pager = delta
-  editor = nvim
+  # Open an editor only in interactive human terminals; never hang in agent or non-TTY shells.
+  editor = "sh -c '[ -t 0 ] && [ -t 1 ] && [ -z \"${CLAUDECODE:-}${CLAUDE_AGENT_SDK_VERSION:-}${PI_CODING_AGENT:-}${CODEX_THREAD_ID:-}${T3CODE_THREAD_ID:-}${CI:-}\" ] && exec ${VISUAL:-${EDITOR:-nvim}} \"$@\" || exec true' --"
   hooksPath = ~/.config/git/hooks
+  untrackedCache = true
 
 [interactive]
   diffFilter = delta --color-only
@@ -39,6 +41,7 @@
 
 [merge]
   tool = nvim
+  conflictStyle = zdiff3
 [mergetool "nvim"]
   cmd = nvim -c "CodeDiff"
 [mergetool]
@@ -47,6 +50,13 @@
 [diff]
   tool = nvim
   colorMoved = default
+  algorithm = histogram
+
+[fetch]
+  prune = true
+
+[rebase]
+  autoStash = true
 
 [difftool "nvim"]
   cmd = nvim -c "CodeDiff file $LOCAL $REMOTE"

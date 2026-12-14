@@ -15,6 +15,11 @@ if (!match) {
 const [, owner, repo, number] = match;
 const slug = `${owner}/${repo}`;
 const cloneFlag = rest.indexOf('--clone');
+if (cloneFlag >= 0 && (!rest[cloneFlag + 1] || rest[cloneFlag + 1].startsWith('--'))) {
+  console.error('usage: --clone requires a path to a local clone');
+  process.exit(2);
+}
+const shQuote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
 
 const run = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...opts });
@@ -63,7 +68,7 @@ const baseRef = `refs/pr-walkthrough/${number}/base`;
 const refspecs = [`+pull/${number}/head:${headRef}`, `+${pr.baseRefName}:${baseRef}`];
 // A second copy of the repo inside the worktree would be picked up by its
 // test runners and linters, so one is only ever made in /tmp.
-const spare = `/tmp/pr-walkthrough-${repo}-${number}`;
+const spare = `/tmp/pr-walkthrough-${owner}-${repo}-${number}`;
 
 let checkout;
 if (localClone) {
@@ -73,8 +78,13 @@ if (localClone) {
   if (atHead && clean) checkout = localClone;
   else {
     checkout = spare;
-    if (existsSync(checkout)) git(checkout, 'checkout', '--quiet', '--detach', headRef);
-    else git(localClone, 'worktree', 'add', '--quiet', '--detach', checkout, headRef);
+    if (existsSync(checkout)) {
+      const current = attempt(() => git(checkout, 'rev-parse', headRef));
+      if (current !== pr.headRefOid) {
+        git(checkout, 'fetch', '--quiet', 'origin', ...refspecs);
+      }
+      git(checkout, 'checkout', '--quiet', '--detach', headRef);
+    } else git(localClone, 'worktree', 'add', '--quiet', '--detach', checkout, headRef);
   }
 } else {
   checkout = spare;
@@ -98,7 +108,11 @@ const checks = (pr.statusCheckRollup ?? []).reduce((acc, c) => {
   return acc;
 }, {});
 const cleanup =
-  checkout !== spare ? `rm -rf ${dir}` : localClone ? `git -C ${localClone} worktree remove --force ${spare} && rm -rf ${dir}` : `rm -rf ${spare} ${dir}`;
+  checkout !== spare
+    ? `rm -rf ${shQuote(dir)}`
+    : localClone
+      ? `git -C ${shQuote(localClone)} worktree remove --force ${shQuote(spare)} && rm -rf ${shQuote(dir)}`
+      : `rm -rf ${shQuote(spare)} ${shQuote(dir)}`;
 
 console.log(`dir       ${dir}`);
 console.log(`checkout  ${checkout}${checkout === spare ? '' : '  (this worktree, already at the PR head)'}`);

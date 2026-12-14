@@ -1,0 +1,30 @@
+# Explicit format skips slow language/cloud probes so prompts stay instant.
+format = "$hostname$directory$git_branch$git_status$cmd_duration$character"
+add_newline = false
+
+[hostname]
+ssh_only = true
+format = "[$hostname]($style) "
+style = "bold cyan"
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+format = "[$branch]($style) "
+style = "purple"
+
+[git_status]
+format = "[$all_status$ahead_behind]($style) "
+style = "red"
+
+[cmd_duration]
+min_time = 2000
+format = "[$duration]($style) "
+style = "yellow"
+
+[character]
+success_symbol = "[>](green)"
+error_symbol = "[>](red)"
+vicmd_symbol = "[<](blue)"

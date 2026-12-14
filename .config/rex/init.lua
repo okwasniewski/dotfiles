@@ -34,6 +34,7 @@ rex.bind("ctrl+s>x", "pane.close")
 local dev_boxes = {
   { label = "bigmac", user = "bigmac", host = "bigmac" },
   { label = "devmac", user = "okwasniewski", host = "devmac" },
+  { label = "devbook", user = "okwasniewski", host = "devbook" },
 }
 for _, box in ipairs(dev_boxes) do
   rex.host({ label = box.label, endpoint = "ssh://" .. box.user .. "@" .. box.host })
@@ -44,20 +45,17 @@ local function must(result, err)
   return result
 end
 
--- When the app runs an action for a session on another server, rex.call and
--- rex.block.call reach that server, and it is one of rex.servers(). Rex does not
--- say which box that is, so it is found by the account its server runs as:
--- every dev box needs its own user.
+-- Match the active session's host_id against registered Rex servers by label
+-- (labels are unique even when multiple dev boxes share the same macOS user).
 local function session_box()
   local host_id = must(rex.call("server.status")).host_id
   for _, name in ipairs(rex.servers()) do
     local status = rex.server(name).call("server.status")
     if status ~= nil and status.host_id == host_id then
-      local account = must(rex.call("server.whoami")).account
       for _, box in ipairs(dev_boxes) do
-        if box.user == account then return box end
+        if box.label == name then return box end
       end
-      error("no dev box in init.lua runs as " .. account .. " (server " .. name .. ")", 0)
+      return nil
     end
   end
   return nil

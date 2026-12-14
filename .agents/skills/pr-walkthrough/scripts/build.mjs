@@ -26,7 +26,7 @@ const MAX_LOG_LINES = 40;
 // Above this the page is too big to paste inline into a chat thread.
 const MAX_BYTES = 45_000;
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const git = (...args) =>
   execFileSync('git', ['-C', meta.checkout, ...args], {
@@ -55,7 +55,8 @@ function fileLines(rev, path) {
   const key = `${rev}:${path}`;
   if (!fileCache.has(key)) {
     try {
-      fileCache.set(key, git('show', key).split('\n'));
+      const raw = git('show', key);
+      fileCache.set(key, raw === '' ? [] : (raw.endsWith('\n') ? raw.slice(0, -1) : raw).split('\n'));
     } catch {
       fileCache.set(key, null);
     }
@@ -223,7 +224,13 @@ function renderLog(tag) {
     notes.push(s === e ? `line ${s} of ${all.length}` : `lines ${s}-${e} of ${all.length}`);
   }
   if (a.grep) {
-    const re = new RegExp(a.grep);
+    let re;
+    try {
+      re = new RegExp(a.grep);
+    } catch (err) {
+      errors.push(`data-log: invalid data-grep regex "${a.grep}" (${err.message})`);
+      return '';
+    }
     picked = picked.filter((l) => re.test(l));
     notes.push(`lines matching /${a.grep}/`);
   }
@@ -253,7 +260,7 @@ function renderRef(_, spec) {
     errors.push(`code.ref: ${range.path} does not exist at head`);
     return _;
   }
-  if (range.end > lines.length) {
+  if (range.start < 1 || range.start > range.end || range.end > lines.length) {
     errors.push(`code.ref: ${spec} is outside the file (${lines.length} lines)`);
     return _;
   }
@@ -266,10 +273,10 @@ for (const id of REQUIRED_SECTIONS) {
   if (!new RegExp(`<section[^>]*\\bid="${id}"`).test(body)) errors.push(`missing <section id="${id}">`);
 }
 if (/[\u2013\u2014]/.test(body)) errors.push('body.html has an em or en dash. Use a hyphen or rewrite.');
-for (const m of body.matchAll(/data-status="([^"]*)"/g)) {
-  if (!STATUSES.includes(m[1])) errors.push(`data-status="${m[1]}" is not one of ${STATUSES.join(', ')}`);
-}
 const statuses = [...body.matchAll(/data-status="([^"]*)"/g)].map((m) => m[1]);
+for (const status of statuses) {
+  if (!STATUSES.includes(status)) errors.push(`data-status="${status}" is not one of ${STATUSES.join(', ')}`);
+}
 if (statuses.length === 0) errors.push('the proof section has no claims (elements with data-status)');
 if (statuses.includes('verified') && !/data-log="/.test(body)) {
   errors.push('a claim is marked verified but no data-log shows the run that verified it');

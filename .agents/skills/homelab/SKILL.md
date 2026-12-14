@@ -1,6 +1,6 @@
 ---
 name: homelab
-description: Inventory and SSH access for Oskar's tailnet devices (bigmac and devmac Mac minis, zima selfhost box, nas). Use when asked to jump on a box, update, check, or manage anything on the homelab / tailnet / bigmac / devmac / nas / zima.
+description: Inventory and SSH access for Oskar's tailnet devices (bigmac, devmac, devbook runners, zima selfhost box, nas). Use when asked to jump on a box, update, check, or manage anything on the homelab / tailnet / bigmac / devmac / devbook / nas / zima.
 ---
 
 # Homelab
@@ -11,11 +11,9 @@ passwords needed, just `ssh <host> '<cmd>'`.
 
 ## Devices
 
-- `bigmac` - BigMac, the main dev box (Mac mini, user `bigmac`, nix host
-  `devbox-bigmac`). Agents run here, see `WORKFLOW.md` in the dotfiles.
-- `devmac` - DevMac, second dev box (Mac mini, user `okwasniewski`, nix host
-  `devbox-okwasniewski`). T3 Code Nightly runs as a background service, on
-  T3 Connect.
+- `bigmac` - BigMac, main dev box (Mac mini, user `bigmac`, nix host `devbox-bigmac`).
+- `devmac` - DevMac, second dev box (Mac mini, user `okwasniewski`, nix host `devbox-devmac`). T3 Code Nightly on T3 Connect.
+- `devbook` - DevBook, third dev box (repurposed MacBook, user `okwasniewski`, nix host `devbox-devbook`, auto clamshell mode). T3 Code on T3 Connect.
 - `zima` - selfhosting box (ZimaBoard, Ubuntu). Everything runs in Docker.
 - `nas` - backups, photos, self-hosted cloud (Ubuntu, RAID1 storage on
   `/mnt/storage`). Services run in Docker.
@@ -30,6 +28,9 @@ Other tailnet devices (`macbook`, phones, TV) have no SSH - list with
   Edit there, commit, push. Discover what runs where via `docker ps` on the box.
 - Docker works without sudo on both Linux boxes. Update a service:
   `ssh zima 'cd ~/homelab/zima/<service> && docker compose pull && docker compose up -d'`
-- `sudo` requires a password - for apt upgrades or reboots ask Oskar to run
-  interactively (`! ssh -t zima 'sudo apt upgrade'`)
+- For SSH port forwards (`ssh -L ...`), pass `-S none` so the tunnel dies when
+  the client exits instead of staying bound on the multiplexed master.
+- `sudo` requires a password: in T3 Code use `request_secret` (`delivery: "file"`)
+  if `sudo -n` fails; in a terminal ask Oskar to run interactively
+  (`ssh -t zima 'sudo apt upgrade'`).
 - Reboots only when Oskar confirms.

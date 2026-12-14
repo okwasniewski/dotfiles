@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Global pre-commit hook: reject em/en dashes on added lines. Files marked
-# linguist-vendored or linguist-generated in .gitattributes are skipped.
+# linguist-vendored or linguist-generated in the staged .gitattributes are skipped.
 set -euo pipefail
 
 git_dir=$(git rev-parse --git-dir)
@@ -10,18 +10,41 @@ for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
 done
 
 if [ "$in_progress" = false ]; then
-  found=""
+  staged=()
   while IFS= read -r -d '' file; do
-    attrs=$(git check-attr linguist-vendored linguist-generated -- "$file")
-    printf '%s\n' "$attrs" | grep -Eq ': (set|true)$' && continue
-    hits=$(git diff --cached -U0 --no-color --no-ext-diff -- "$file" |
-      grep '^+' | grep -v '^+++' | grep -e $'\xe2\x80\x94' -e $'\xe2\x80\x93' || true)
-    [ -n "$hits" ] && found+="$file:"$'\n'"$hits"$'\n'
+    staged+=("$file")
   done < <(git diff --cached --name-only -z --diff-filter=ACMR)
 
-  if [ -n "$found" ]; then
-    printf 'pre-commit: em or en dash on added lines, use a hyphen or rewrite:\n%s' "$found" >&2
-    exit 1
+  if [ "${#staged[@]}" -gt 0 ]; then
+    check_files=()
+    skip_next=false
+    prev_file=""
+    # Single batched check-attr --cached call so unstaged .gitattributes edits cannot bypass.
+    while IFS= read -r -d '' file && IFS= read -r -d '' _attr && IFS= read -r -d '' val; do
+      if [ "$file" != "$prev_file" ]; then
+        if [ -n "$prev_file" ] && [ "$skip_next" = false ]; then
+          check_files+=("$prev_file")
+        fi
+        prev_file="$file"
+        skip_next=false
+      fi
+      if [ "$val" = "set" ] || [ "$val" = "true" ]; then
+        skip_next=true
+      fi
+    done < <(printf '%s\0' "${staged[@]}" | git check-attr --cached -z --stdin linguist-vendored linguist-generated)
+    if [ -n "$prev_file" ] && [ "$skip_next" = false ]; then
+      check_files+=("$prev_file")
+    fi
+
+    if [ "${#check_files[@]}" -gt 0 ]; then
+      hits=$(git diff --cached -U0 --no-color --no-ext-diff -- "${check_files[@]}" |
+        grep -E '^(\+\+\+ b/|\+)' | grep -v '^+++ /dev/null' |
+        awk '/^\+\+\+ b\//{f=substr($0,7); next} /\xe2\x80[\x93\x94]/{print f ": " $0}' || true)
+      if [ -n "$hits" ]; then
+        printf 'pre-commit: em or en dash on added lines, use a hyphen or rewrite:\n%s\n' "$hits" >&2
+        exit 1
+      fi
+    fi
   fi
 fi
 

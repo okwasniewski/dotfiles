@@ -46,7 +46,13 @@ function graphql(query, vars) {
   for (const [k, v] of Object.entries(vars)) {
     args.push(typeof v === "number" ? "-F" : "-f", `${k}=${v}`);
   }
-  return JSON.parse(gh(args)).data;
+  const res = JSON.parse(gh(args));
+  if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join("; "));
+  return res.data;
+}
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
 function listOpen(owner, name) {
@@ -64,6 +70,7 @@ function listOpen(owner, name) {
       }`,
       after ? { owner, name, after } : { owner, name },
     );
+    if (!data?.repository) throw new Error(`repository ${owner}/${name} not found or inaccessible`);
     const page = data.repository.pullRequests;
     prs.push(...page.nodes);
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
@@ -78,6 +85,7 @@ function findReadyLabel(owner, name) {
     }`,
     { owner, name },
   );
+  if (!data?.repository) throw new Error(`repository ${owner}/${name} not found or inaccessible`);
   return data.repository.labels.nodes.map((l) => l.name).find((n) => READY_LABEL.test(n)) ?? null;
 }
 
@@ -86,7 +94,7 @@ function refreshUnknown(owner, name, prs) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const unknown = prs.filter((pr) => pr.mergeStateStatus === "UNKNOWN");
     if (!unknown.length) return;
-    if (attempt) execFileSync("sleep", ["3"]);
+    if (attempt) sleepMs(3000);
     for (const pr of unknown) {
       const data = graphql(
         `query($owner: String!, $name: String!, $number: Int!) {
@@ -194,10 +202,12 @@ function notes(r) {
   return out.join("; ");
 }
 
+const cleanTitle = (t) => t.replace(/[\r\n]+/g, " ").replace(/([|\[\]])/g, "\\$1").trim();
+
 function table(rows) {
   const lines = ["| PR | Author | Size | Age | Agent review | Notes |", "| --- | --- | --- | --- | --- | --- |"];
   for (const r of rows) {
-    const title = r.title.replaceAll("|", "\\|");
+    const title = cleanTitle(r.title);
     const review = r.automatedReview ? `[latest](${r.automatedReview})` : "none";
     lines.push(`| [#${r.number}](${r.url}) ${title} | ${r.author} | ${r.size} | ${r.ageDays}d | ${review} | ${notes(r)} |`);
   }
@@ -221,7 +231,7 @@ function report(repo, label, results) {
   }
   if (close.length) {
     out.push("", `### One step away (${close.length})`, "");
-    for (const r of close) out.push(`- [#${r.number}](${r.url}) ${r.title} (${r.author}, ${r.group}, ${r.ageDays}d): ${r.blockers[0]}`);
+    for (const r of close) out.push(`- [#${r.number}](${r.url}) ${cleanTitle(r.title)} (${r.author}, ${r.group}, ${r.ageDays}d): ${r.blockers[0]}`);
   }
   return out.join("\n");
 }
@@ -243,7 +253,13 @@ function parseArgs(argv) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (!opts.repos.length) opts.repos = [gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]).trim()];
+  if (!opts.repos.length) {
+    try {
+      opts.repos = [gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]).trim()];
+    } catch {
+      opts.repos = ["e2e-inc/e2e"];
+    }
+  }
   const now = Date.now();
   const all = {};
   const sections = [];

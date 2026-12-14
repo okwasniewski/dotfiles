@@ -17,16 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/dotfiles/.claude/hooks/package-manager.mjs"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/dotfiles/.claude/hooks/file-guards.mjs"
+            "command": "$HOME/.claude/hooks/package-manager.mjs"
           }
         ]
       }

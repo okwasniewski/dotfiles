@@ -1,80 +1,66 @@
 # Dotfiles
 
-Fresh Mac: run the bootstrap with `laptop` or `devbox`.
+macOS setup using `nix-darwin` (packages, apps, system defaults) + `stow` (live
+config symlinks).
 
-| Host | For | Gets |
-| --- | --- | --- |
-| `laptop` | the main machine | everything: desktop apps, App Store apps, Dock |
-| `devbox` | any runner, Big Mac included | CLI base, agent CLIs, mobile toolchain, Docker, Postgres, T3 Code, Chrome, headless settings. No desktop apps |
+## Setup
 
+**Laptop:**
 ```sh
 curl -fsSL https://raw.githubusercontent.com/okwasniewski/dotfiles/main/scripts/bootstrap.sh | bash -s laptop
 ```
 
-It installs the Command Line Tools, Lix and Homebrew, clones this repo to
-`~/dotfiles`, applies the nix-darwin host, stows the dotfiles and prints the
-manual steps left (1Password SSH agent, secrets, apps without a cask). Re-run
-it any time, it is idempotent.
+**Devbox runner** (add an entry to `devboxes` in `.nix/flake.nix` first;
+MacBook clamshell mode is auto-detected):
+```sh
+~/dotfiles/scripts/bootstrap.sh devbox <name>   # bigmac, devmac, devbook
+```
 
-What a host gets is composed from `.nix/common`: `darwin.nix` and
-`packages.nix` go to every Mac, a host adds `mobile.nix` (iOS, Android, React
-Native), `backend.nix` (Docker, Postgres) or `headless.nix` (never sleep, SSH,
-Screen Sharing, daily dotfiles pull). Put a new tool in the smallest module
-that needs it.
+**Update an existing Mac:**
+```sh
+stow -d ~/dotfiles -t ~ .
+find ~ -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
+find ~/.config ~/.claude ~/.codex ~/.pi/agent ~/.ssh -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+nix-rebuild
+exec zsh
+```
 
-Before running it:
+Runners pull, restow, and prune dangling links automatically every 15 minutes.
 
-- `laptop` expects the macOS account `okwasniewski`. A `devbox` can run under
-  any account listed in `devboxUsers` in `.nix/flake.nix` (account = machine
-  name), each one becomes the flake host `devbox-<account>`. The script checks and stops early if the
-  account is not there.
-- On `laptop`, have the Apple ID at hand: on the first run the script opens the
-  App Store and waits for the sign-in, because `mas` cannot sign in by itself.
+## Everyday commands
 
-Moving from another Mac: run `scripts/mac-inventory.sh > inventory.txt` on the
-old one first and diff its apps, Dock and casks against the nix host.
+| Command | Does |
+| --- | --- |
+| `nix-rebuild` | Apply `.nix/` changes for `$DARWIN_HOST` (defaults to `laptop`) |
+| `node scripts/sync-agent-config.mjs` | Sync MCP servers and global `AGENTS.md`/skills symlinks from `.agents/` |
+| `scripts/test-hooks.sh` | Run git + Claude hook tests |
+| `lg` / `y` | `lazygit` / `yazi` (cd on exit) |
+| `ssh bigmac` / `ssh devmac` / `ssh devbook` | Connect to runners (multiplexed; use `ssh -S none -L ...` for port forwards) |
 
-## Checks
+## Where things live / how to add stuff
 
-Rules that agents and I kept getting wrong live in hooks, not prose.
+| To add or change... | Edit | Then run |
+| --- | --- | --- |
+| Shared CLI tool | `.nix/modules/packages.nix` | `nix-rebuild` |
+| Mobile / backend toolchain | `.nix/modules/dev.nix` | `nix-rebuild` |
+| Laptop app, font, Dock, hotkey | `.nix/modules/desktop.nix` | `nix-rebuild` |
+| New devbox runner | `.nix/flake.nix` (`devboxes`) + `.config/rex/init.lua` | `bootstrap.sh devbox <name>` |
+| Runner power / services | `.nix/modules/headless.nix` | `nix-rebuild` |
+| macOS defaults / Nix GC / Spotlight | `.nix/modules/defaults.nix` or `base.nix` | `nix-rebuild` |
+| Global agent rules | `.agents/AGENTS.md` | (live via symlink) |
+| Agent skill | `.agents/skills/<name>/SKILL.md` (add `disable-model-invocation: true` + `agents/openai.yaml` for manual-only) | (live) |
+| MCP server | `.agents/mcp.json` | `node scripts/sync-agent-config.mjs` (and `claude mcp add` on existing Macs) |
+| Hooks | `.config/git/hooks/` or `.claude/hooks/package-manager.mjs` | `scripts/test-hooks.sh` |
+| Machine-local secrets / overrides | `~/.zsh_secrets`, `~/.zshrc.local`, `~/.ssh/local_config`, `~/.config/git/local` | `exec zsh` |
 
-Git hooks in `.config/git/hooks`, enabled for every repo by `core.hooksPath`
-in `.config/git/config`. Each one runs the repo's own `.git/hooks/<name>`
-afterwards, so per-repo hooks keep working.
+Keep `PATH`, env vars, and secrets in `.zprofile` (launchd and `zsh -lc` never
+read `.zshrc`). Keep interactive aliases in `.zshrc` (auto-skipped in agent
+shells).
 
-- `commit-msg`: Conventional Commits subject, max 72 chars, no em or en dashes.
-  Merge, revert, fixup and squash messages pass.
-- `pre-commit`: no em or en dashes on added lines. Files marked
-  `linguist-vendored` or `linguist-generated` in `.gitattributes` are skipped.
-- `pre-push`: no checks, only runs the repo's own hook.
+## Verify before pushing
 
-Claude Code `PreToolUse` hooks in `.claude/hooks`, registered in
-`.claude/settings.json`:
-
-- `package-manager.mjs`: blocks npm, yarn, pnpm or bun when the nearest
-  lockfile belongs to another manager. Global installs and registry queries
-  (`npm view`) pass.
-- `file-guards.mjs`: blocks an edit that pushes a source file past 1000 lines
-  or adds a TypeScript `any`.
-
-Test them with `scripts/test-hooks.sh`. Skip a git hook once with
-`--no-verify`.
-
-## Agent config
-
-`.agents/` is the single source for every agent tool:
-
-- `.agents/skills/`: skills. `.claude/skills` and `.config/opencode/skills`
-  are symlinks to it; Pi and Codex read `~/.agents/skills/` directly.
-- `.agents/commands/`: slash commands, symlinked as `.claude/commands`,
-  `.config/opencode/command` and `.pi/agent/prompts`. Write them for both
-  tools: `description` frontmatter and `$ARGUMENTS`.
-- `.agents/mcp.json`: MCP servers. `scripts/sync-agent-config.mjs` writes them
-  into opencode, Zed, Pi (`.pi/agent/mcp.json`), Codex (`.codex/config.toml`)
-  and `.config/mcp-config.json`. Claude Code keeps user MCP servers in
-  `~/.claude.json` (machine state): `scripts/bootstrap.sh` registers them on
-  setup, or run `claude mcp add --scope user --transport http <name> <url>` on
-  an existing machine.
-
-After editing `.agents/`, run `scripts/sync-agent-config.mjs`. CI runs it with
-`--check` and fails on drift, together with `scripts/test-hooks.sh`.
+```sh
+node scripts/sync-agent-config.mjs --check
+scripts/test-hooks.sh
+nix eval --json '.nix#darwinConfigurations' --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'
+```

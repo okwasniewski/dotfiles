@@ -14,11 +14,18 @@
       ...
     }:
     let
+      sharedModules = [
+        ./modules/base.nix
+        ./modules/defaults.nix
+        ./modules/packages.nix
+        ./modules/dev.nix
+      ];
+
       mkDarwin =
         {
-          host,
           user,
           machineName,
+          extraModules,
         }:
         nix-darwin.lib.darwinSystem {
           system = "aarch64-darwin";
@@ -30,34 +37,33 @@
               machineName
               ;
           };
-          modules = [
-            ./common/darwin.nix
-            ./hosts/${host}/configuration.nix
-          ];
+          modules = sharedModules ++ extraModules;
         };
 
-      # Every runner is a devbox and differs only by its macOS account and name.
-      # Listing an account here creates the `devbox-<account>` host that
-      # bootstrap.sh picks; the value names the machine.
-      devboxUsers = {
-        bigmac = "BigMac";
-        okwasniewski = "DevMac";
+      # New runner = one entry here (key = flake suffix `devbox-<key>` and SSH/Tailscale name).
+      # MacBook vs Mac mini power settings are auto-detected in modules/headless.nix.
+      devboxes = {
+        bigmac = { user = "bigmac"; machineName = "BigMac"; };
+        devmac = { user = "okwasniewski"; machineName = "DevMac"; };
+        devbook = { user = "okwasniewski"; machineName = "DevBook"; };
       };
+
+      devboxConfigs = nixpkgs.lib.mapAttrs' (name: cfg: {
+        name = "devbox-${name}";
+        value = mkDarwin (cfg // { extraModules = [ ./modules/headless.nix ]; });
+      }) devboxes;
     in
     {
-      darwinConfigurations = {
-        laptop = mkDarwin {
-          host = "laptop";
-          user = "okwasniewski";
-          machineName = "MacBook";
-        };
-      }
-      // nixpkgs.lib.mapAttrs' (user: machineName: {
-        name = "devbox-${user}";
-        value = mkDarwin {
-          host = "devbox";
-          inherit user machineName;
-        };
-      }) devboxUsers;
+      darwinConfigurations =
+        {
+          laptop = mkDarwin {
+            user = "okwasniewski";
+            machineName = "MacBook";
+            extraModules = [ ./modules/desktop.nix ];
+          };
+          # Backwards-compat alias for existing ~/.zshrc.local on DevMac
+          devbox-okwasniewski = devboxConfigs.devbox-devmac;
+        }
+        // devboxConfigs;
     };
 }

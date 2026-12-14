@@ -13,6 +13,8 @@ finding as advisory.
 
 ## Resolve the PR
 
+Use your harness's native PR tools when available, otherwise:
+
 ```bash
 gh pr view --json number,url,headRefName,baseRefName,headRefOid,isDraft,mergeable
 ```
@@ -23,40 +25,29 @@ matter.
 
 ## Monitor
 
-- Claude Code: use the `Monitor` tool on `gh pr checks --watch` and on the
-  comment fetch below. For long waits use `/loop` with self pacing instead of
-  tight polling.
-- OpenCode and other harnesses: poll every 2-5 min with the commands below. Back
-  off when nothing changes.
-
-```bash
-gh pr checks --json name,state,bucket,link
-gh api repos/{owner}/{repo}/pulls/<n>/comments --jq '.[] | select(.created_at > "<push-iso>") | {id,user:.user.login,path,line,body}'
-gh api repos/{owner}/{repo}/pulls/<n>/reviews --jq '.[] | select(.submitted_at > "<push-iso>") | {id,user:.user.login,state,body}'
-gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | select(.created_at > "<push-iso>") | {id,user:.user.login,body}'
-```
+- **Harnesses with native PR watch tools (e.g. T3 Code)**: follow the harness
+  PR-watch workflow - push first, link, register the watch, end your turn, and
+  unwatch before handback. Never poll or sleep.
+- **Claude Code (terminal)**: use `Monitor` on `gh pr checks --watch` and the
+  comment queries below; for long waits use `/loop`.
+- **Other harnesses**: poll every 2-5 min, backing off when nothing changes:
+  ```bash
+  gh pr checks --json name,state,bucket,link
+  gh api repos/{owner}/{repo}/pulls/<n>/comments --jq '.[] | select(.created_at > "<push-iso>") | {id,user:.user.login,path,line,body}'
+  gh api repos/{owner}/{repo}/pulls/<n>/reviews --jq '.[] | select(.submitted_at > "<push-iso>") | {id,user:.user.login,state,body}'
+  gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | select(.created_at > "<push-iso>") | {id,user:.user.login,body}'
+  ```
 
 ## Handle findings
 
 1. Read the source the bot points at before touching anything. Verify the claim.
-2. Real finding or real CI failure: fix with the smallest correct change. Commit
-   via `conventional-commit` skill. Push.
-3. Infra flake (runner lost, network, timeout unrelated to diff): rerun with
-   `gh run rerun <id> --failed`. Do not touch code.
+2. Real finding or real CI failure: fix with the smallest correct change,
+   commit atomically, push.
+3. Infra flake (runner lost, network, timeout unrelated to diff): rerun failed
+   jobs (`ci_rerun` in T3, else `gh run rerun <id> --failed`). Do not touch code.
 4. False positive or not worth it: reply with the reason, then resolve the
-   thread.
-
-Reply to a review comment:
-
-```bash
-gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment-id>/replies -f body="$(cat reply.md)"
-```
-
-Resolve the thread (thread id from `reviewThreads` in GraphQL):
-
-```bash
-gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id=<thread-id>
-```
+   thread (native PR tools in T3; else `gh api` comment reply + GraphQL
+   `resolveReviewThread`).
 
 Format every comment left on Oskar's behalf as:
 
@@ -66,15 +57,14 @@ _[MODEL-SLUG] responding on behalf of Oskar_
 [actual reply]
 ```
 
-Single italic line for attribution. Never underline it with `---` or `===` -
-Markdown turns that into a heading. Replies concise, plain hyphens only, no em
-or en dashes.
+Single italic line for attribution. Never underline it with `---` or `===`.
+Keep replies concise, plain hyphens only, no em or en dashes.
 
 ## Keep it mergeable
 
 ```bash
-GIT_EDITOR=true git fetch origin
-GIT_EDITOR=true git rebase origin/<base>
+git fetch origin
+git rebase origin/<base>
 git push --force-with-lease
 ```
 
@@ -84,15 +74,11 @@ PR touches. After a push, reset the watermark to the new `headRefOid`.
 If an overlapping PR on `main` makes this one obsolete: stop, report to the
 user, ask before closing unless closure was explicitly authorized.
 
-## Scope
+## Scope & Stop
 
-Fix real shortcomings inside the PR's original goal. Refuse bot-driven scope
-creep: broad refactors, style rewrites, speculative edge cases, unrelated files.
-Say so in the reply.
-
-## Stop
-
+- Fix real shortcomings inside the PR's original goal. Refuse bot-driven scope
+  creep (broad refactors, style rewrites, speculative edge cases, unrelated
+  files) and say so in the reply.
 - Bots and required checks green on latest commit: report ready, stop.
-- Merge only if the user explicitly asked. Otherwise never merge.
-- Nothing changed since last check: stay silent. No filler comments, no status
-  spam.
+- Merge only if explicitly asked. Otherwise never merge.
+- Nothing changed since last check: stay silent.

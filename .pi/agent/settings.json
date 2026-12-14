@@ -1,6 +1,5 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "lastChangelogVersion": "1.7.0",
   "defaultProvider": "vercel-ai-gateway",
   "defaultModel": "zai/glm-5.3",
   "defaultProjectTrust": "always",

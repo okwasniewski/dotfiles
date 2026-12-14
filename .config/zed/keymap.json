@@ -76,9 +76,6 @@
       "space g shift-s": "git::ToggleStaged",
       "space g y": "git::CopyFilePermalink",
       "space g o": "git::OpenFilePermalink",
-
-      "space a o": "agent::ToggleFocus",
-      "space a n": "agent::NewThread",
     },
   },
   {
@@ -90,7 +87,6 @@
         ["vim::Outdent", "vim::RestoreVisualSelection"],
       ],
       "shift-s": "vim::PushAddSurrounds",
-      "space a a": "agent::AddSelectionToThread",
       "space c a": "editor::ToggleCodeActions",
       "space g r": "git::Restore",
       "space g shift-s": "git::ToggleStaged",

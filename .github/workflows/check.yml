@@ -15,3 +15,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: node scripts/sync-agent-config.mjs --check
       - run: scripts/test-hooks.sh
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Evaluate all darwin flake hosts
+        run: |
+          nix eval --json '.nix#darwinConfigurations' \
+            --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'

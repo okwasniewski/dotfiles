@@ -1,60 +1,50 @@
 ---
 name: review-loop
-description: Review the current work with a panel of reviewers on different models (T3 Code delegates), verify and fix accepted findings, and repeat until a round comes back clean. Use for review loop, autoreview, second-model or cross-model review, and before commit or ship after non-trivial edits.
+description: Cross-model review loop with fresh reviewer delegates, verifying and fixing findings until clean.
+disable-model-invocation: true
 ---
 
 # Review Loop
 
 You own the code and the verdict. Reviewers on other models find candidates;
-you verify each one against the real code, fix what holds up, and run another
-round until nothing actionable is left.
+you verify each one against real code, fix what holds up, and run another round
+until nothing actionable remains.
 
 ## 1. Pick scope
 
-Dirty work: `git status --short`, `git diff`, `git diff --cached`.
+- Dirty work: `git status --short`, `git diff`, `git diff --cached`.
+- Branch or PR: use native PR metadata in T3 when listed (`pull_request_read`), else:
+  ```bash
+  git fetch origin
+  base=$(gh pr view --json baseRefName --jq .baseRefName 2>/dev/null \
+    || git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' \
+    || echo main)
+  git diff "origin/$base...HEAD" --stat
+  ```
+- Single commit: `git show HEAD`.
 
-Branch or PR:
-
-```bash
-GIT_EDITOR=true git fetch origin
-base=$(gh pr view --json baseRefName --jq .baseRefName 2>/dev/null \
-  || git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' \
-  || echo main)
-git diff "origin/$base...HEAD" --stat
-```
-
-Single commit: `git show HEAD`.
-
-Commit dirty work first only if the user asked for commits. Otherwise review
-the working tree as is; reviewers run in the same checkout.
+Commit dirty work first only if asked. Otherwise review the working tree as is;
+reviewers run in the same checkout.
 
 ## 2. Pick the panel
 
-In T3 Code (`delegate_task` is available), call `orchestrator_capabilities`
-once and pick two reviewers on models other than your own, preferring
-different providers:
-
-1. Codex `gpt-6.1-sol`, `reasoningEffort: high`
-2. Claude `claude-fable-5-2`, `effort: high`
-3. Claude `claude-opus-5-5`, `effort: high` (when you are Fable)
-
-Take the first two that are available and not your own model. If fewer than
-two are available, run with one and say so in the report. The user can name
-other models or a bigger panel; use exactly those.
-
-Outside T3: in Claude Code use the `Agent` tool with a `model` override that
-differs from yours; elsewhere use your native subagent. One reviewer is fine
-there.
+- **T3 Code** (`delegate_task` available): call `orchestrator_capabilities`
+  once and pick two available reviewers on models other than your own,
+  preferring two different providers (e.g. one Codex, one Claude, or Gemini if
+  you are on one of those), at high reasoning/effort using the option IDs
+  returned by `orchestrator_capabilities`. If only one is available, run with
+  one and say so. If the user names specific models, use those.
+- **Outside T3**: use your native subagent tool (with a different `model` when
+  supported). One reviewer is fine.
 
 ## 3. Run a round
 
-Start every reviewer in the same turn with a new `delegate_task`:
+Start every reviewer in the same turn with a fresh `delegate_task`:
 `role: "review"`, default `isolation` (shared checkout), `mode: "async"`,
-title `review r<N>: <model>`. Do not poll; wait for the completion wake-ups,
-then read each result with `task_status`.
+title `review r<N>: <model>`. Follow `next` (never poll); read each result with
+`task_status` after wake-ups.
 
-Each reviewer gets the same brief, written fresh each round. Give it the code
-to look at, not your opinion of it:
+Give each reviewer the same fresh brief (facts, not your opinion):
 
 ```
 Review <scope> in <absolute repo path>. Read-only: do not edit files,
@@ -70,36 +60,28 @@ defect in one sentence, a concrete failing input or scenario, the fix.
 Say "no findings" if there are none.
 ```
 
-## 4. Triage
+## 4. Triage & fix
 
-Merge the reports and collapse duplicates. For each finding:
+Merge reports and collapse duplicates. For each finding:
+- Read the code path and callers (check dependency source for external claims).
+- Accept only if you can state the concrete failing scenario yourself. Two
+  models agreeing raises priority, not certainty.
+- Reject speculative edge cases, broad rewrites, and fixes costing more
+  complexity than the bug; record a one-line reason.
+- Apply the smallest correct fix at the right ownership boundary and run
+  focused proof/tests.
 
-- Read the code path and its callers. Check dependency docs or source when
-  the claim depends on external behavior.
-- Accept it only if you can state the failing scenario yourself. Two models
-  agreeing raises priority, not certainty.
-- Reject speculative edge cases, broad rewrites, and fixes that cost more
-  complexity than the bug. Record a one-line reason.
+## 5. Repeat or stop
 
-## 5. Fix
-
-Smallest correct fix at the right ownership boundary. Run focused tests or
-other proof for each touched path. Add a code comment for a rejection only
-when it documents a real invariant future reviewers will trip on.
-
-## 6. Repeat or stop
-
-- Round had accepted findings and you changed code: run another round with
-  fresh delegates and the updated rejected list.
-- Round had no accepted findings: stop. Do not run a confirmation round.
-- Stop after 3 rounds regardless and report what is still open.
-
-Cancel any reviewer still running when you stop (`task_cancel`). Do not push
-unless the user asked for push, ship or a PR update.
+- Accepted findings fixed: run another round with fresh delegates and the
+  updated rejected list.
+- Zero accepted findings: stop (no confirmation round).
+- Hard cap: 3 rounds, then report anything still open.
+- Cancel any running delegate on stop (`task_cancel`). Never push unless asked.
 
 ## Report
 
 - Scope and panel (models per round)
 - Tests or proof run
-- Accepted findings and fixes; rejected findings with the reason
+- Accepted findings and fixes; rejected findings with reason
 - Which round came back clean, or what remains after the cap

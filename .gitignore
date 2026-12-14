@@ -1,4 +1,5 @@
 .zsh_secrets
+.zcompdump*
 .DS_Store
 .config/raycast
 .config/github-copilot
@@ -12,6 +13,7 @@
 result
 
 .ssh/*
+!.ssh/config
 node_modules/
 .config/openlogi/*
 !.config/openlogi/config.toml
@@ -28,14 +30,14 @@ node_modules/
 .config/raycast-x/
 .config/stripe/
 .config/uv/
+.config/opencode/
 .config/workmux/
-.config/opencode/service.json
-.config/opencode/package-lock.json
 .config/e2e/
 .config/mintlify/
 .config/testerarmy-admin/
 .config/configstore/
 .config/devin/
+.agents/.skill-lock.json
 .agents/skills/terminal-browser
 # Skills installed by other tools into ~/.agents/skills
 .agents/skills/cua-driver
@@ -48,8 +50,8 @@ node_modules/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
-!.claude/commands
 !.claude/skills
+!.claude/CLAUDE.md
 
 # Pi runtime state (auth, sessions, installed releases, caches, logs).
 .pi/*
@@ -57,8 +59,9 @@ node_modules/
 .pi/agent/*
 !.pi/agent/settings.json
 !.pi/agent/mcp.json
-!.pi/agent/prompts
+!.pi/agent/AGENTS.md
 
 # Codex runtime state (auth, sessions, sqlite DBs, caches, packages).
 .codex/*
 !.codex/config.toml
+!.codex/AGENTS.md
