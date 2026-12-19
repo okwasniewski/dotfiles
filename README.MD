@@ -32,7 +32,8 @@ Runners pull, restow, and prune dangling links automatically every 15 minutes.
 | Command | Does |
 | --- | --- |
 | `nix-rebuild` | Apply `.nix/` changes for `$DARWIN_HOST` (defaults to `laptop`) |
-| `node scripts/sync-agent-config.mjs` | Sync MCP servers and global `AGENTS.md`/skills symlinks from `.agents/` |
+| `node scripts/sync-agent-config.ts` | Sync Codex and Pi MCP config, shared instruction and skill links, and the `brain` prompt hooks (Node.js 24) |
+| `scripts/setup-brain.sh` | Clone `~/brain`, install/index `qmd`, start brain LaunchAgents, and register Claude MCP |
 | `scripts/test-hooks.sh` | Run git + Claude hook tests |
 | `lg` / `y` | `lazygit` / `yazi` (cd on exit) |
 | `ssh bigmac` / `ssh devmac` / `ssh devbook` | Connect to runners (multiplexed; use `ssh -S none -L ...` for port forwards) |
@@ -49,7 +50,7 @@ Runners pull, restow, and prune dangling links automatically every 15 minutes.
 | macOS defaults / Nix GC / Spotlight | `.nix/modules/defaults.nix` or `base.nix` | `nix-rebuild` |
 | Global agent rules | `.agents/AGENTS.md` | (live via symlink) |
 | Agent skill | `.agents/skills/<name>/SKILL.md` (add `disable-model-invocation: true` + `agents/openai.yaml` for manual-only) | (live) |
-| MCP server | `.agents/mcp.json` | `node scripts/sync-agent-config.mjs` (and `claude mcp add` on existing Macs) |
+| MCP server | `.agents/mcp.json` | `node scripts/sync-agent-config.ts` (and `claude mcp add --scope user --transport http <name> <url>` on existing Macs) |
 | Hooks | `.config/git/hooks/` or `.claude/hooks/package-manager.mjs` | `scripts/test-hooks.sh` |
 | Machine-local secrets / overrides | `~/.zsh_secrets`, `~/.zshrc.local`, `~/.ssh/local_config`, `~/.config/git/local` | `exec zsh` |
 
@@ -60,7 +61,7 @@ shells).
 ## Verify before pushing
 
 ```sh
-node scripts/sync-agent-config.mjs --check
+node scripts/sync-agent-config.ts --check
 scripts/test-hooks.sh
 nix eval --json '.nix#darwinConfigurations' --apply 'builtins.mapAttrs (_: host: host.system.drvPath)'
 ```

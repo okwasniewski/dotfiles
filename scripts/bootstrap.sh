@@ -75,7 +75,7 @@ fi
 
 step "Machine-local directories & runner overrides"
 # Pre-create real dirs so stow links individual files instead of the whole directory.
-mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.pi/agent" "$HOME/.codex"
+mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.pi/agent" "$HOME/.codex" "$HOME/.local/bin"
 chmod 700 "$HOME/.ssh"
 ssh-keygen -F github.com >/dev/null 2>&1 || ssh-keyscan -t ed25519 github.com >>"$HOME/.ssh/known_hosts" 2>/dev/null
 

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Prefer the system nix node so an older project-local node on PATH cannot break hooks.
+node=/run/current-system/sw/bin/node
+[[ -x $node ]] || node=node
+exec "$node" "$HOME/.agents/brain/cli.ts" "$@"

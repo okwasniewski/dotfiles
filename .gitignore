@@ -60,8 +60,18 @@ node_modules/
 !.pi/agent/settings.json
 !.pi/agent/mcp.json
 !.pi/agent/AGENTS.md
+!.pi/agent/extensions/
+.pi/agent/extensions/*
+!.pi/agent/extensions/brain.ts
 
 # Codex runtime state (auth, sessions, sqlite DBs, caches, packages).
 .codex/*
 !.codex/config.toml
 !.codex/AGENTS.md
+!.codex/hooks.json
+
+# Only track managed binaries under .local/bin.
+.local/*
+!.local/bin/
+.local/bin/*
+!.local/bin/brain

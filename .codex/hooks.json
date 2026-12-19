@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'command -v brain >/dev/null && brain hook prompt --host codex || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

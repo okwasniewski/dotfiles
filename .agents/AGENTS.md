@@ -21,3 +21,7 @@ Conventional Commits subject <= 72 chars; no em/en dashes in messages or added l
 - Close the loop: build, run, interact with, and verify the real implementation before calling a task done.
 - Comments: add only for a non-obvious why that code cannot say. No JSDoc or "what this renders" comments by default; match the file's existing convention.
 - Run `npm view <pkg> version` before adding an npm dependency so versions are current.
+
+## Brain
+
+Shared knowledge base in `~/brain`, searched via the `qmd` MCP or `brain search` and written via `brain capture`. Follow the `brain` skill before research or recurring architecture and tooling work.
