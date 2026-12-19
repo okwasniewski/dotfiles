@@ -40,8 +40,9 @@ if ! qmd_meets_min "$QMD_BIN"; then
   if command -v qmd >/dev/null 2>&1 && qmd_meets_min "$(command -v qmd)"; then
     QMD_BIN="$(command -v qmd)"
   else
-    npm install -g @tobilu/qmd
-    QMD_BIN="$(command -v qmd)"
+    mkdir -p "$HOME/.npm-global"
+    npm install -g --prefix "$HOME/.npm-global" @tobilu/qmd
+    QMD_BIN="$HOME/.npm-global/bin/qmd"
   fi
 fi
 echo "using qmd: $QMD_BIN ($("$QMD_BIN" --version 2>/dev/null || true))"
