@@ -20,12 +20,13 @@ MacBook clamshell mode is auto-detected):
 ```sh
 stow -d ~/dotfiles -t ~ .
 find ~ -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
-find ~/.config ~/.claude ~/.codex ~/.pi/agent ~/.ssh -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+find ~/.agents ~/.config ~/.claude ~/.codex ~/.pi/agent ~/.ssh -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+~/dotfiles/scripts/sync-skills.sh
 nix-rebuild
 exec zsh
 ```
 
-Runners pull, restow, and prune dangling links automatically every 15 minutes.
+Runners pull `~/dotfiles` and `~/skills`, restow, and prune dangling links automatically every 15 minutes.
 
 ## Everyday commands
 
@@ -33,6 +34,7 @@ Runners pull, restow, and prune dangling links automatically every 15 minutes.
 | --- | --- |
 | `nix-rebuild` | Apply `.nix/` changes for `$DARWIN_HOST` (defaults to `laptop`) |
 | `node scripts/sync-agent-config.ts` | Sync Codex and Pi MCP config, shared instruction and skill links, and the `brain` prompt hooks (Node.js 24) |
+| `scripts/sync-skills.sh` | Clone or pull `~/skills` (`okwasniewski/skills`) and symlink portable skills into `~/.agents/skills` |
 | `scripts/setup-brain.sh` | Clone `~/brain`, install/index `qmd`, start brain LaunchAgents, and register Claude MCP |
 | `scripts/test-hooks.sh` | Run git + Claude hook tests |
 | `lg` / `y` | `lazygit` / `yazi` (cd on exit) |
@@ -49,7 +51,8 @@ Runners pull, restow, and prune dangling links automatically every 15 minutes.
 | Runner power / services | `.nix/modules/headless.nix` | `nix-rebuild` |
 | macOS defaults / Nix GC / Spotlight | `.nix/modules/defaults.nix` or `base.nix` | `nix-rebuild` |
 | Global agent rules | `.agents/AGENTS.md` | (live via symlink) |
-| Agent skill | `.agents/skills/<name>/SKILL.md` (add `disable-model-invocation: true` + `agents/openai.yaml` for manual-only) | (live) |
+| Personal / machine skill | `.agents/skills/<name>/SKILL.md` (add `disable-model-invocation: true` + `agents/openai.yaml` for manual-only) | (live) |
+| Portable engineering skill | [`okwasniewski/skills`](https://github.com/okwasniewski/skills) (`skills/<name>/SKILL.md`) | `scripts/sync-skills.sh` |
 | MCP server | `.agents/mcp.json` | `node scripts/sync-agent-config.ts` (and `claude mcp add --scope user --transport http <name> <url>` on existing Macs) |
 | Hooks | `.config/git/hooks/` or `.claude/hooks/package-manager.mjs` | `scripts/test-hooks.sh` |
 | Machine-local secrets / overrides | `~/.zsh_secrets`, `~/.zshrc.local`, `~/.ssh/local_config`, `~/.config/git/local` | `exec zsh` |

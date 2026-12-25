@@ -25,17 +25,30 @@
 
   services.openssh.enable = true;
 
-  # Pulls every 15 min with autostash, stows idempotently, and prunes dangling dotfiles links.
+  # Pulls every 15 min with autostash, stows idempotently, syncs ~/skills, and prunes dangling links.
   launchd.user.agents.dotfiles-pull.serviceConfig = {
     Label = "dev.oskar.dotfiles-pull";
     ProgramArguments = [
       "/bin/zsh"
       "-lc"
       ''
-        git -C "$HOME/dotfiles" pull --ff-only --autostash || exit 1
-        stow -d "$HOME/dotfiles" -t "$HOME" . || exit 1
-        find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
-        find "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+        status=0
+        if git -C "$HOME/dotfiles" pull --ff-only --autostash; then
+          if [ -L "$HOME/.agents" ] && [[ "$(readlink "$HOME/.agents")" == *dotfiles/.agents* ]]; then
+            rm "$HOME/.agents"
+          fi
+          if [ -L "$HOME/.agents/skills" ] && [[ "$(readlink "$HOME/.agents/skills")" == *dotfiles/* ]]; then
+            rm "$HOME/.agents/skills"
+          fi
+          mkdir -p "$HOME/.agents/skills"
+          stow -d "$HOME/dotfiles" -t "$HOME" . || status=1
+          find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
+          find "$HOME/.agents" "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+        else
+          status=1
+        fi
+        "$HOME/dotfiles/scripts/sync-skills.sh" || status=1
+        exit "$status"
       ''
     ];
     StartInterval = 900;

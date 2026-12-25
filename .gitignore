@@ -50,7 +50,6 @@ node_modules/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
-!.claude/skills
 !.claude/CLAUDE.md
 
 # Pi runtime state (auth, sessions, installed releases, caches, logs).

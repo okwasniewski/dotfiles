@@ -76,6 +76,13 @@ fi
 step "Machine-local directories & runner overrides"
 # Pre-create real dirs so stow links individual files instead of the whole directory.
 mkdir -p "$HOME/.ssh" "$HOME/.config" "$HOME/.claude" "$HOME/.pi/agent" "$HOME/.codex" "$HOME/.local/bin"
+if [ -L "$HOME/.agents" ] && [[ "$(readlink "$HOME/.agents")" == *dotfiles/.agents* ]]; then
+  rm "$HOME/.agents"
+fi
+if [ -L "$HOME/.agents/skills" ] && [[ "$(readlink "$HOME/.agents/skills")" == *dotfiles/* ]]; then
+  rm "$HOME/.agents/skills"
+fi
+mkdir -p "$HOME/.agents/skills"
 chmod 700 "$HOME/.ssh"
 ssh-keygen -F github.com >/dev/null 2>&1 || ssh-keyscan -t ed25519 github.com >>"$HOME/.ssh/known_hosts" 2>/dev/null
 
@@ -108,12 +115,13 @@ nix build "$DOTFILES/.nix#darwinConfigurations.$FLAKE_HOST.system" -o "$DOTFILES
   sudo "$DOTFILES/result/sw/bin/darwin-rebuild" switch --flake "$DOTFILES/.nix#$FLAKE_HOST" || rebuild_ok=0
 export PATH="/run/current-system/sw/bin:$DOTFILES/result/sw/bin:/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 
-step "Stow dotfiles"
+step "Stow dotfiles & sync skills"
 stow -d "$DOTFILES" -t "$HOME" . || exit 1
 [ "$(readlink "$HOME/CLAUDE.md" 2>/dev/null)" = "AGENTS.md" ] && rm -f "$HOME/CLAUDE.md"
 find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
-find "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
+find "$HOME/.agents" "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
 chmod 600 "$DOTFILES/.ssh/config"
+"$DOTFILES/scripts/sync-skills.sh" || echo "Could not sync $HOME/skills, continuing locally."
 
 step "Agent CLIs & Claude MCP"
 [ "$(npm config get prefix)" = "$HOME/.npm-global" ] || npm config set prefix "$HOME/.npm-global"

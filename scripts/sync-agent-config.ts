@@ -70,7 +70,6 @@ const files: Record<string, (current: string | null) => string> = {
 
 const links = {
   ".claude/CLAUDE.md": "../.agents/AGENTS.md",
-  ".claude/skills": "../.agents/skills",
   ".codex/AGENTS.md": "../.agents/AGENTS.md",
   ".pi/agent/AGENTS.md": "../../.agents/AGENTS.md",
 };
