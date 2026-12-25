@@ -38,6 +38,24 @@ if [ -L "$TARGET_DIR" ] && [[ "$(readlink "$TARGET_DIR")" == *dotfiles/* ]]; the
 fi
 mkdir -p "$TARGET_DIR"
 
+# Move untracked third-party skills out of ~/dotfiles/.agents/skills into ~/.agents/skills so stow never conflicts.
+if [ -d "$DOTFILES_DIR/.git" ] && [ -d "$DOTFILES_DIR/.agents/skills" ]; then
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    rel="${rel#.agents/skills/}"
+    name="${rel%%/*}"
+    [ -n "$name" ] || continue
+    src="$DOTFILES_DIR/.agents/skills/$name"
+    dest="$TARGET_DIR/$name"
+    if [ -e "$src" ] || [ -L "$src" ]; then
+      if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+        mv "$src" "$dest"
+        migrated=1
+      fi
+    fi
+  done < <(git -C "$DOTFILES_DIR" ls-files --others --directory .agents/skills)
+fi
+
 if [ "$migrated" -eq 1 ] && [ -d "$DOTFILES_DIR" ] && command -v stow >/dev/null 2>&1; then
   stow -d "$DOTFILES_DIR" -t "$HOME" .
 fi
@@ -60,14 +78,14 @@ done
 
 find "$TARGET_DIR" -maxdepth 1 -type l -lname "$SKILLS_DIR/skills/*" ! -exec test -e {} \; -delete
 
-# Point ~/.claude/skills directly at ~/.agents/skills so Claude sees both personal and portable skills.
+# Point ~/.claude/skills at $TARGET_DIR (absolute path works even if ~/.claude is a legacy symlink to dotfiles/.claude).
 mkdir -p "$HOME/.claude"
 claude_skills="$HOME/.claude/skills"
 if [ -L "$claude_skills" ]; then
-  if [ "$(readlink "$claude_skills")" != "../.agents/skills" ]; then
+  if [ "$(readlink "$claude_skills")" != "$TARGET_DIR" ]; then
     rm "$claude_skills"
-    ln -s "../.agents/skills" "$claude_skills"
+    ln -s "$TARGET_DIR" "$claude_skills"
   fi
 elif [ ! -e "$claude_skills" ]; then
-  ln -s "../.agents/skills" "$claude_skills"
+  ln -s "$TARGET_DIR" "$claude_skills"
 fi

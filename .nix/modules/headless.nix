@@ -33,21 +33,11 @@
       "-lc"
       ''
         status=0
-        if git -C "$HOME/dotfiles" pull --ff-only --autostash; then
-          if [ -L "$HOME/.agents" ] && [[ "$(readlink "$HOME/.agents")" == *dotfiles/.agents* ]]; then
-            rm "$HOME/.agents"
-          fi
-          if [ -L "$HOME/.agents/skills" ] && [[ "$(readlink "$HOME/.agents/skills")" == *dotfiles/* ]]; then
-            rm "$HOME/.agents/skills"
-          fi
-          mkdir -p "$HOME/.agents/skills"
-          stow -d "$HOME/dotfiles" -t "$HOME" . || status=1
-          find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
-          find "$HOME/.agents" "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
-        else
-          status=1
-        fi
+        git -C "$HOME/dotfiles" pull --ff-only --autostash || status=1
         "$HOME/dotfiles/scripts/sync-skills.sh" || status=1
+        stow -d "$HOME/dotfiles" -t "$HOME" . || status=1
+        find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
+        find "$HOME/.agents" "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
         exit "$status"
       ''
     ];

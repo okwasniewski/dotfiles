@@ -116,12 +116,12 @@ nix build "$DOTFILES/.nix#darwinConfigurations.$FLAKE_HOST.system" -o "$DOTFILES
 export PATH="/run/current-system/sw/bin:$DOTFILES/result/sw/bin:/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 
 step "Stow dotfiles & sync skills"
+"$DOTFILES/scripts/sync-skills.sh" || echo "Could not sync $HOME/skills, continuing locally."
 stow -d "$DOTFILES" -t "$HOME" . || exit 1
 [ "$(readlink "$HOME/CLAUDE.md" 2>/dev/null)" = "AGENTS.md" ] && rm -f "$HOME/CLAUDE.md"
 find "$HOME" -maxdepth 1 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete
 find "$HOME/.agents" "$HOME/.config" "$HOME/.claude" "$HOME/.codex" "$HOME/.pi/agent" "$HOME/.ssh" -maxdepth 3 -type l -lname '*dotfiles/*' ! -exec test -e {} \; -delete 2>/dev/null || true
 chmod 600 "$DOTFILES/.ssh/config"
-"$DOTFILES/scripts/sync-skills.sh" || echo "Could not sync $HOME/skills, continuing locally."
 
 step "Agent CLIs & Claude MCP"
 [ "$(npm config get prefix)" = "$HOME/.npm-global" ] || npm config set prefix "$HOME/.npm-global"
