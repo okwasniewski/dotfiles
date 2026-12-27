@@ -1,6 +1,7 @@
 # Headless runner layer (any Mac mini or repurposed MacBook): auto-detects laptop
 # battery for lid-closed clamshell mode vs desktop auto-restart, enables SSH and
-# Screen Sharing, installs Rex CLI + Chrome + T3 Code Nightly, and syncs dotfiles every 15 min.
+# Screen Sharing, installs Rex CLI + Chrome + T3 Code Nightly, keeps the t3 background
+# service installed, and syncs dotfiles every 15 min.
 {
   inputs,
   pkgs,
@@ -45,6 +46,28 @@
     RunAtLoad = true;
     StandardOutPath = "/tmp/dotfiles-pull.log";
     StandardErrorPath = "/tmp/dotfiles-pull.log";
+  };
+
+  # t3 owns its own LaunchAgent and updates, so this only installs what is missing.
+  # Runs as the user in the GUI session; T3 Connect sign-in stays manual (`t3 up --headless`).
+  launchd.user.agents.t3-service.serviceConfig = {
+    Label = "dev.oskar.t3-service";
+    ProgramArguments = [
+      "/bin/zsh"
+      "-lc"
+      ''
+        t3="$HOME/.local/bin/t3"
+        if [ ! -x "$t3" ]; then
+          curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL=nightly sh || exit 1
+        fi
+        if [ "$("$t3" status --json | jq -r .service.installed)" != true ]; then
+          "$t3" service install
+        fi
+      ''
+    ];
+    RunAtLoad = true;
+    StandardOutPath = "/tmp/t3-service.log";
+    StandardErrorPath = "/tmp/t3-service.log";
   };
 
   system.activationScripts.postActivation.text = ''

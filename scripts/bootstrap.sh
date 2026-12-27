@@ -163,7 +163,7 @@ TODO
 else
   cat <<'TODO'
 - Add printed SSH key to GitHub if new
-- T3 Code (Nightly): sign in, enable T3 Connect / background service
+- T3 Code: `t3 up --headless` to sign in to T3 Connect (the background service installs itself)
 - Reboot once FileVault is off and auto-login is set, confirm SSH + T3 Connect return
 - If MacBook: enable Optimized Battery Charging in System Settings > Battery
 TODO
