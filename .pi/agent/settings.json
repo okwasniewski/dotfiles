@@ -1,7 +1,14 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "vercel-ai-gateway",
-  "defaultModel": "zai/glm-5.3",
+  "defaultModel": "google/gemini-4-neon-fast",
   "defaultProjectTrust": "always",
-  "defaultTools": ["+grep", "+find", "+ls", "+codemode", "+tool_search"]
+  "defaultTools": [
+    "+grep",
+    "+find",
+    "+ls",
+    "+codemode",
+    "+tool_search"
+  ],
+  "lastChangelogVersion": "1.11.0"
 }
