@@ -2,9 +2,6 @@
   "mcpServers": {
     "executor": {
       "url": "https://executor.oskar.homes/mcp"
-    },
-    "qmd": {
-      "url": "http://localhost:8181/mcp"
     }
   }
 }

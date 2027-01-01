@@ -17,7 +17,6 @@ jobs:
         with:
           node-version: "24"
       - run: node scripts/sync-agent-config.ts --check
-      - run: node --test .agents/brain/cli.test.ts
       - run: scripts/test-hooks.sh
 
   nix:

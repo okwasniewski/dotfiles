@@ -3,69 +3,16 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, s
 import { dirname, join } from "node:path";
 
 type McpServers = Record<string, { url: string }>;
-type HookHandler = { type: string; command?: string; timeout?: number };
-type HookConfig = { hooks?: { UserPromptSubmit?: { hooks: HookHandler[] }[] } };
-type BrainHost = "claude" | "codex";
 
 const root = join(import.meta.dirname, "..");
 const check = process.argv.includes("--check");
 const servers: McpServers = JSON.parse(readFileSync(join(root, ".agents/mcp.json"), "utf8"));
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
-const piBrainExtension = `import { spawn } from "node:child_process";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
-function runBrainHook(payload: string): Promise<string> {
-  return new Promise((resolve) => {
-    let stdout = "";
-    let settled = false;
-    const done = (value: string) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-    const child = spawn("brain", ["hook", "prompt", "--host", "pi"], {
-      stdio: ["pipe", "pipe", "ignore"],
-    });
-    const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      done("");
-    }, 3000);
-    child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => {
-      stdout += chunk;
-    });
-    child.on("error", () => done(""));
-    child.on("close", (code) => done(code === 0 ? stdout.trim() : ""));
-    child.stdin.on("error", () => {});
-    child.stdin.end(payload);
-  });
-}
-
-export default function brain(pi: ExtensionAPI) {
-  pi.on("before_agent_start", async (event, ctx) => {
-    if (event.messageType !== "user" || !event.prompt?.trim()) return;
-    const payload = JSON.stringify({
-      prompt: event.prompt,
-      session_id: ctx.sessionManager.getSessionId(),
-      cwd: ctx.cwd,
-    });
-    const content = await runBrainHook(payload);
-    if (content) {
-      return { message: { customType: "brain-pointers", content, display: false } };
-    }
-  });
-}
-`;
-
 const files: Record<string, (current: string | null) => string> = {
   ".pi/agent/mcp.json": () =>
     json({ mcpServers: Object.fromEntries(Object.entries(servers).map(([name, { url }]) => [name, { url }])) }),
   ".codex/config.toml": (current) => replaceCodexMcp(current ?? "", servers),
-  ".claude/settings.json": (current) => syncBrainHook(current, "claude"),
-  ".codex/hooks.json": (current) => syncBrainHook(current, "codex"),
-  ".pi/agent/extensions/brain.ts": () => piBrainExtension,
 };
 
 const links = {
@@ -108,24 +55,6 @@ function linkTarget(path: string): string | null {
   } catch {
     return null;
   }
-}
-
-function syncBrainHook(current: string | null, host: BrainHost): string {
-  const config: HookConfig = current === null ? {} : JSON.parse(current);
-  const marker = `brain hook prompt --host ${host}`;
-  const command = `/bin/sh -c 'command -v brain >/dev/null && ${marker} || true'`;
-  const groups = ((config.hooks ??= {}).UserPromptSubmit ??= []);
-  for (const group of groups) {
-    const handler = group.hooks.find((hook) => hook.type === "command" && hook.command?.includes(marker));
-    if (handler) {
-      if (handler.command === command && handler.timeout === 5 && current !== null) return current;
-      handler.command = command;
-      handler.timeout = 5;
-      return json(config);
-    }
-  }
-  groups.push({ hooks: [{ type: "command", command, timeout: 5 }] });
-  return json(config);
 }
 
 function replaceCodexMcp(text: string, servers: McpServers): string {

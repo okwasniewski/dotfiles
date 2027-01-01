@@ -33,9 +33,8 @@ Runners pull `~/dotfiles` and `~/skills`, restow, and prune dangling links autom
 | Command | Does |
 | --- | --- |
 | `nix-rebuild` | Apply `.nix/` changes for `$DARWIN_HOST` (defaults to `laptop`) |
-| `node scripts/sync-agent-config.ts` | Sync Codex and Pi MCP config, shared instruction and skill links, and the `brain` prompt hooks (Node.js 24) |
+| `node scripts/sync-agent-config.ts` | Sync Codex and Pi MCP config and shared instruction links (Node.js 24) |
 | `scripts/sync-skills.sh` | Clone or pull `~/skills` (`okwasniewski/skills`) and symlink portable skills into `~/.agents/skills` |
-| `scripts/setup-brain.sh` | Clone `~/brain`, install/index `qmd`, start brain LaunchAgents, and register Claude MCP |
 | `scripts/test-hooks.sh` | Run git + Claude hook tests |
 | `lg` / `y` | `lazygit` / `yazi` (cd on exit) |
 | `ssh bigmac` / `ssh devmac` / `ssh devbook` | Connect to runners (multiplexed; use `ssh -S none -L ...` for port forwards) |
