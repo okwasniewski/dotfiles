@@ -1,5 +1,9 @@
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 
+[features]
+memories = false
+external_agent_memory_import = false
+
 [mcp_servers.executor]
 url = "https://executor.oskar.homes/mcp"

@@ -38,6 +38,7 @@
     "figma@claude-plugins-official": true
   },
   "effortLevel": "high",
+  "autoMemoryEnabled": false,
   "autoUpdatesChannel": "latest",
   "plansDirectory": ".agent/plans",
   "skipDangerousModePermissionPrompt": true,
